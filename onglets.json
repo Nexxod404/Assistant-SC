@@ -1,0 +1,51 @@
+[
+ {
+  "onglet": "PDF des vaisseaux",
+  "champ": "Chercher un vaisseau",
+  "saisie": "gladius",
+  "attendu": "^3 vaisseaux avec PDF"
+ },
+ {
+  "onglet": "Minage",
+  "champ": "Chiffre du radar, ou nom d'un minerai",
+  "saisie": "6340",
+  "attendu": "^C'est Quantainium, 2 rochers"
+ },
+ {
+  "onglet": "Trading",
+  "attendu": "^Seulement des prix de moins de 3 jours"
+ },
+ {
+  "onglet": "Trading",
+  "clic": "Recherche détaillée",
+  "attendu": "achats? rentables?"
+ },
+ {
+  "onglet": "Trading",
+  "champ": "Je pars de",
+  "saisie": "zzz",
+  "attendu": "^Lieu de départ non reconnu"
+ },
+ {
+  "onglet": "Recyclage",
+  "champ": "Valeur radar d'une épave",
+  "saisie": "8000",
+  "attendu": "^4 panneaux \\(à vérifier\\)"
+ },
+ {
+  "onglet": "Mapping des sticks",
+  "clic": "Commencer avec le mapping proposé",
+  "attendu": "^Sticks débranchés ou masqués"
+ },
+ {
+  "onglet": "Mapping des sticks",
+  "sousOnglet": "Exporter",
+  "clic": "Exporter",
+  "attendu": "Ouvrir le dossier$"
+ },
+ {
+  "onglet": "Mapping des sticks",
+  "sousOnglet": "Revenir en arrière",
+  "attendu": "^Départ neutre, sans touche"
+ }
+]
