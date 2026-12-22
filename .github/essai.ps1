@@ -1,7 +1,9 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
-New-Item -ItemType Directory captures, avant, apres | Out-Null
-$depot = $env:GITHUB_REPOSITORY
+New-Item -ItemType Directory captures | Out-Null
+# La mise à jour d'essai (dossier « essai ») est facultative : sans elle, on vérifie seulement la page de téléchargement.
+$ancienne = (Get-Content fichiers\publication\releases.win.json | ConvertFrom-Json).Assets[0].Version
+$nouvelle = if (Test-Path fichiers\essai) { (Get-Content fichiers\essai\releases.win.json | ConvertFrom-Json).Assets[0].Version }
 $racine = "$env:LOCALAPPDATA\AssistantSC"
 
 function Capture($nom) {
@@ -22,16 +24,14 @@ function Attendre($quoi, [scriptblock]$test, $secondes = 60) {
 }
 function Version { (Get-Item "$racine\current\AssistantSC.exe").VersionInfo.ProductVersion }
 
-gh release download "v$env:ANCIENNE" -R $depot -p '*Setup.exe' -D avant
-Start-Process avant\AssistantSC-win-Setup.exe '--silent' -Wait
+Start-Process fichiers\publication\AssistantSC-win-Setup.exe '--silent' -Wait
 Attendre 'installation' { Test-Path "$racine\current\AssistantSC.exe" }
-if ((Version) -ne $env:ANCIENNE) { throw "Version installée : $(Version)" }
+if ((Version) -ne $ancienne) { throw "Version installée : $(Version)" }
 Get-Process AssistantSC -ErrorAction SilentlyContinue | Stop-Process -Force
 
 $options = @{}
-if ($env:NOUVELLE) {
-    gh release download "v$env:NOUVELLE" -R $depot -p 'releases.win.json' -p '*.nupkg' -D apres
-    $options.ArgumentList = '--source', "$pwd\apres"
+if ($nouvelle) {
+    $options.ArgumentList = '--source', "$pwd\fichiers\essai"
 }
 Start-Process "$racine\current\AssistantSC.exe" @options
 Attendre 'fenêtre ouverte' { Fenetre }
@@ -44,14 +44,14 @@ Attendre 'recherche' { (Textes) -match '^\d+ objets' } 10
 Textes | Select-Object -First 40 | Write-Host
 [Windows.Forms.SendKeys]::SendWait('{TAB}{TAB}{TAB}{TAB}{ENTER}'); Start-Sleep 5; Capture '2-recherche'
 
-if ($env:NOUVELLE) {
-    Attendre 'mise à jour proposée' { (Textes) -match "La version $env:NOUVELLE est disponible" }
+if ($nouvelle) {
+    Attendre 'mise à jour proposée' { (Textes) -match "La version $nouvelle est disponible" }
     $b = (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Installer et redémarrer'))
     $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Attendre 'mise à jour installée' { (Version) -eq $env:NOUVELLE } 90
-    Attendre 'appli relancée' { (Textes) -match "^Version $env:NOUVELLE" } 90
+    Attendre 'mise à jour installée' { (Version) -eq $nouvelle } 90
+    Attendre 'appli relancée' { (Textes) -match "^Version $nouvelle" } 90
     Start-Sleep 5; Capture '3-apres-mise-a-jour'
 } else {
-    Attendre 'lecture de la page de téléchargement' { (Textes) -match "^Version $env:ANCIENNE, à jour" }
+    Attendre 'lecture de la page de téléchargement' { (Textes) -match "^Version $ancienne, à jour" }
 }
 Write-Host 'Tout est bon.'

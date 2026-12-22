@@ -1,0 +1,17 @@
+# À lancer à la main par le propriétaire du dépôt : met en ligne la version rangée dans la branche « fichiers ».
+name: Publier la version
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: fichiers }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r '.Assets[0].Version' publication/releases.win.json)
+          gh release create "v$v" publication/* --target main --title "Assistant SC $v" --notes-file nouveautes.md
