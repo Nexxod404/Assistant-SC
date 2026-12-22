@@ -83,6 +83,19 @@ foreach ($o in (Get-Content fichiers\onglets.json -Raw -Encoding utf8 | ConvertF
     Start-Sleep 3; Capture "$n-$($o.onglet -replace '\W', '-')"; $n++
 }
 
+# Le lien Loot Verse : il copie le nom de l'objet et s'ouvre dans le navigateur du PC. En dernier, car le navigateur passe devant.
+(Element 'Item finder').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1
+(Champ 'Rechercher un objet').SetFocus(); [Windows.Forms.SendKeys]::SendWait('^aoverlord helmet gilded'); Start-Sleep 2
+[Windows.Forms.SendKeys]::SendWait('{TAB}{TAB}{TAB}{TAB}{ENTER}')
+Attendre 'objet en loot' { DeType Hyperlink 'Chercher la zone sur Loot Verse' } 15
+Start-Sleep 2; Capture "$n-loot"
+Set-Clipboard 'vide'
+$avant = @(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue).Count
+(DeType Hyperlink 'Chercher la zone sur Loot Verse').SetFocus(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Attendre 'lien ouvert dans le navigateur' { @(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue).Count -gt $avant } 20
+Attendre 'nom copié' { (Get-Clipboard) -eq 'Overlord Helmet Gilded' } 10
+Start-Sleep 4; Capture "$($n + 1)-navigateur"
+
 if ($nouvelle) {
     Attendre 'mise à jour proposée' { (Textes) -match "La version $nouvelle est disponible" }
     $b = (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Installer et redémarrer'))
