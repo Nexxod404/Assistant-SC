@@ -74,7 +74,10 @@ foreach ($o in (Get-Content fichiers\onglets.json -Raw -Encoding utf8 | ConvertF
     }
     if ($o.clic) {
         Attendre "$($o.onglet) : bouton $($o.clic)" { DeType Button $o.clic } 30
-        (DeType Button $o.clic).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        # Un bouton à deux états (aria-pressed) se bascule au lieu de s'activer.
+        $b = DeType Button $o.clic; $motif = $null
+        if ($b.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$motif)) { $motif.Invoke() }
+        else { $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
     }
     Attendre "$($o.onglet) : $($o.attendu)" { (Textes) -match $o.attendu } 30
     Start-Sleep 3; Capture "$n-$($o.onglet -replace '\W', '-')"; $n++
