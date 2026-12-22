@@ -1,0 +1,24 @@
+# Installe l'appli sur un Windows neuf, l'ouvre, fait une mise à jour et prend des captures d'écran.
+name: Essai sous Windows
+on:
+  workflow_dispatch:
+    inputs:
+      ancienne: { description: Version de départ, required: true }
+      nouvelle: { description: Version à installer par mise à jour (vide pour aucune), required: false }
+permissions:
+  contents: write   # nécessaire pour lire une version pas encore publiée
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANCIENNE: ${{ inputs.ancienne }}
+          NOUVELLE: ${{ inputs.nouvelle }}
+        run: ./.github/essai.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: captures, retention-days: 5 }
