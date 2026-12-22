@@ -60,18 +60,22 @@ function Champ($nom) {
     (Fenetre).FindAll('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $nom)) |
         Where-Object { $_.Current.IsKeyboardFocusable -and -not $_.Current.IsOffscreen } | Select-Object -First 1
 }
+function DeType($type, $nom) {
+    (Fenetre).FindAll('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $nom)) |
+        Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::$type -and -not $_.Current.IsOffscreen } | Select-Object -First 1
+}
 $n = 3
 foreach ($o in (Get-Content fichiers\onglets.json -Raw -Encoding utf8 | ConvertFrom-Json)) {
     (Element $o.onglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    if ($o.sousOnglet) { (DeType RadioButton $o.sousOnglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
     if ($o.champ) {
         Attendre "$($o.onglet) : champ" { Champ $o.champ } 30
         (Champ $o.champ).SetFocus(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait($o.saisie)
     }
     if ($o.clic) {
-        Attendre "$($o.onglet) : bouton $($o.clic)" { Element $o.clic } 30
-        (Element $o.clic).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Attendre "$($o.onglet) : bouton $($o.clic)" { DeType Button $o.clic } 30
+        (DeType Button $o.clic).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
-    if ($o.sousOnglet) { (Element $o.sousOnglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
     Attendre "$($o.onglet) : $($o.attendu)" { (Textes) -match $o.attendu } 30
     Start-Sleep 3; Capture "$n-$($o.onglet -replace '\W', '-')"; $n++
 }
