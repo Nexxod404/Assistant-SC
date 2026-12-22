@@ -10,7 +10,11 @@ function Capture($nom) {
     $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $b = [Drawing.Bitmap]::new($r.Width, $r.Height)
     [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+    # Aussi dans le journal, en petit, pour pouvoir la relire sans télécharger d'archive.
+    $petit = [Drawing.Bitmap]::new($b, [Drawing.Size]::new(1000, 1000 * $b.Height / $b.Width))
     $b.Save("$pwd\captures\$nom.png")
+    $m = [IO.MemoryStream]::new(); $petit.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+    Write-Host "IMAGE $nom $([Convert]::ToBase64String($m.ToArray()))"
 }
 function Fenetre {
     $p = Get-Process AssistantSC -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
@@ -43,6 +47,11 @@ $champ.SetFocus(); [Windows.Forms.SendKeys]::SendWait('quantum'); Start-Sleep 2
 Attendre 'recherche' { (Textes) -match '^\d+ objets' } 10
 Textes | Select-Object -First 40 | Write-Host
 [Windows.Forms.SendKeys]::SendWait('{TAB}{TAB}{TAB}{TAB}{ENTER}'); Start-Sleep 5; Capture '2-recherche'
+
+$b = (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Actualiser les prix'))
+$b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Attendre 'prix actualisés' { $b.Current.IsEnabled -and -not ((Textes) -match 'Téléchargement des prix') }
+if ((Textes) -match 'Actualisation impossible') { throw 'Les prix ne se téléchargent pas.' }
 
 if ($nouvelle) {
     Attendre 'mise à jour proposée' { (Textes) -match "La version $nouvelle est disponible" }
