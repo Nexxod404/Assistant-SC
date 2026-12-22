@@ -53,13 +53,26 @@ $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Attendre 'prix actualisés' { $b.Current.IsEnabled -and -not ((Textes) -match 'Téléchargement des prix') }
 if ((Textes) -match 'Actualisation impossible') { throw 'Les prix ne se téléchargent pas.' }
 
+# Les autres onglets : chacun est ouvert, puis on cherche le texte attendu (liste dans fichiers\onglets.json).
+function Element($nom) { (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $nom)) }
+$n = 3
+foreach ($o in (Get-Content fichiers\onglets.json -Encoding utf8 | ConvertFrom-Json)) {
+    (Element $o.onglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    if ($o.champ) {
+        Attendre "$($o.onglet) : champ" { Element $o.champ } 30
+        (Element $o.champ).SetFocus(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait($o.saisie)
+    }
+    Attendre "$($o.onglet) : $($o.attendu)" { (Textes) -match $o.attendu } 30
+    Start-Sleep 3; Capture "$n-$($o.onglet -replace '\W', '-')"; $n++
+}
+
 if ($nouvelle) {
     Attendre 'mise à jour proposée' { (Textes) -match "La version $nouvelle est disponible" }
     $b = (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Installer et redémarrer'))
     $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Attendre 'mise à jour installée' { (Version) -eq $nouvelle } 90
     Attendre 'appli relancée' { (Textes) -match "^Version $nouvelle" } 90
-    Start-Sleep 5; Capture '3-apres-mise-a-jour'
+    Start-Sleep 5; Capture '9-apres-mise-a-jour'
 } else {
     Attendre 'lecture de la page de téléchargement' { (Textes) -match "^Version $ancienne, à jour" }
 }
