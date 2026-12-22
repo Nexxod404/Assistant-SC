@@ -56,7 +56,7 @@ if ((Textes) -match 'Actualisation impossible') { throw 'Les prix ne se téléch
 # Les autres onglets : chacun est ouvert, puis on cherche le texte attendu (liste dans fichiers\onglets.json).
 function Element($nom) { (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $nom)) }
 $n = 3
-foreach ($o in (Get-Content fichiers\onglets.json -Encoding utf8 | ConvertFrom-Json)) {
+foreach ($o in (Get-Content fichiers\onglets.json -Raw -Encoding utf8 | ConvertFrom-Json)) {
     (Element $o.onglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     if ($o.champ) {
         Attendre "$($o.onglet) : champ" { Element $o.champ } 30
