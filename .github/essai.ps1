@@ -55,13 +55,23 @@ if ((Textes) -match 'Actualisation impossible') { throw 'Les prix ne se téléch
 
 # Les autres onglets : chacun est ouvert, puis on cherche le texte attendu (liste dans fichiers\onglets.json).
 function Element($nom) { (Fenetre).FindFirst('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $nom)) }
+# Une étiquette porte souvent le même nom que son champ : on prend celui qui accepte la saisie.
+function Champ($nom) {
+    (Fenetre).FindAll('Descendants', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $nom)) |
+        Where-Object { $_.Current.IsKeyboardFocusable -and -not $_.Current.IsOffscreen } | Select-Object -First 1
+}
 $n = 3
 foreach ($o in (Get-Content fichiers\onglets.json -Raw -Encoding utf8 | ConvertFrom-Json)) {
     (Element $o.onglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     if ($o.champ) {
-        Attendre "$($o.onglet) : champ" { Element $o.champ } 30
-        (Element $o.champ).SetFocus(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait($o.saisie)
+        Attendre "$($o.onglet) : champ" { Champ $o.champ } 30
+        (Champ $o.champ).SetFocus(); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait($o.saisie)
     }
+    if ($o.clic) {
+        Attendre "$($o.onglet) : bouton $($o.clic)" { Element $o.clic } 30
+        (Element $o.clic).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
+    if ($o.sousOnglet) { (Element $o.sousOnglet).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
     Attendre "$($o.onglet) : $($o.attendu)" { (Textes) -match $o.attendu } 30
     Start-Sleep 3; Capture "$n-$($o.onglet -replace '\W', '-')"; $n++
 }
